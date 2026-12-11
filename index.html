@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correction IE05 – Le noyau de l'atome</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fa,#0d1a22);--card:light-dark(#fff,#13252f);--ink:light-dark(#14232c,#e6eef2);--mute:light-dark(#4d6270,#9fb4c0);--line:light-dark(#d5dfe5,#27414f);--blue:#0e4d64;--blue2:light-dark(#0e4d64,#5cc0e0);--red:light-dark(#c0392b,#ff7a6b);--redbg:light-dark(#fdecea,#3a1d1a);--org:light-dark(#b35c00,#ffb15c);--orgbg:light-dark(#fff4e5,#3a2a14);--blbg:light-dark(#e8f3f8,#16303c);--grn:light-dark(#1e7d46,#5fd394);--grnbg:light-dark(#e7f6ed,#173326);--gry:light-dark(#eef1f3,#1b2c35);--sun:#f2a541;--moon:light-dark(#8a949b,#a9b3ba)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.15;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:900px;margin:0 auto}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.hero{background:var(--blue);color:#fff}
+.hero h1{font-size:clamp(30px,5vw,48px)}
+.hero p{max-width:66ch;color:#d6ecf4;margin:.8em 0 0}
+.hero .kick{font-weight:600;color:#9fe0f5;margin:0 0 .6em}
+.reflex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:28px}
+.reflex div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:14px 16px}
+.reflex b{display:block;font-family:Lexend;font-weight:500;font-size:17px;margin-bottom:4px;color:#fff}
+.reflex span{color:#cfe6ee;font-size:15px}
+nav.qn{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav.qn .in{display:flex;gap:6px;padding:8px max(5vw,16px);max-width:1000px;margin:0 auto;overflow-x:auto}
+nav.qn a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);min-height:40px;display:flex;align-items:center;gap:6px}
+nav.qn a.ok{background:var(--grnbg);border-color:var(--grn);color:var(--grn)}
+@media(max-width:900px){nav.qn{position:static}}
+main{padding-bottom:40px}
+.exh{max-width:900px;margin:40px auto 0;padding:0 max(5vw,16px)}
+.exh h2{font-size:clamp(24px,3.4vw,32px);color:var(--blue2)}
+.exh p{color:var(--mute);margin:.4em 0 0}
+.q{max-width:900px;margin:22px auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,32px)}
+.q>h3{font-size:clamp(20px,2.6vw,24px);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.q>h3 .n{font-size:15px;color:#fff;background:var(--blue);border-radius:6px;padding:2px 8px;flex:none}
+.q .enonce{background:var(--gry);border-radius:10px;padding:12px 16px;margin:14px 0;font-size:16px}
+.data{background:var(--gry);border-radius:10px;padding:12px 18px;margin:14px 0}
+.data ul{margin:6px 0 0;padding-left:1.2em}.data li{margin:3px 0}
+.step{border-left:3px solid var(--line);padding:2px 0 2px 18px;margin:22px 0}
+.step>h4{margin:0 0 6px;font:600 17px Lexend,sans-serif;color:var(--blue2)}
+.step.done{border-left-color:var(--grn)}
+.call{border-radius:10px;padding:12px 16px;margin:14px 0;border:1px solid}
+.call>b:first-child{display:block;font-family:Lexend;font-weight:500;margin-bottom:2px}
+.ob{background:var(--redbg);border-color:var(--red)}.ob>b:first-child{color:var(--red)}
+.at{background:var(--orgbg);border-color:var(--org)}.at>b:first-child{color:var(--org)}
+.rt{background:var(--blbg);border-color:var(--blue2)}.rt>b:first-child{color:var(--blue2)}
+details.plus{border:1px dashed var(--line);border-radius:10px;padding:10px 16px;margin:12px 0}
+details.plus summary{cursor:pointer;font-weight:600;color:var(--blue2);min-height:28px}
+details.hint{border:1px dashed var(--sun);border-radius:10px;padding:8px 16px;margin:10px 0;background:light-dark(#fffaf0,#2a2414)}
+details.hint summary{cursor:pointer;font-weight:600;color:var(--org);min-height:28px}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.chk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.chk label{font-weight:600}
+input.v{font:16px "Source Sans 3";padding:9px 12px;border:1px solid var(--line);border-radius:8px;width:150px;min-height:44px;background:var(--bg);color:var(--ink)}
+button{font:600 16px "Source Sans 3",sans-serif;cursor:pointer;border-radius:8px;min-height:44px;padding:8px 14px;border:1px solid var(--blue2);background:var(--card);color:var(--blue2)}
+button.go{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f2a541;outline-offset:2px}
+.fb{flex-basis:100%;font-size:16px;border-radius:8px;padding:0}
+.fb.ok{color:var(--grn);background:var(--grnbg);padding:8px 12px}
+.fb.ko{color:var(--red);background:var(--redbg);padding:8px 12px}
+.qcm{margin:10px 0}.qcm .opts{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.qcm .opts button{text-align:left;color:var(--ink);border-color:var(--line);font-weight:400}
+.qcm .opts button.good{border-color:var(--grn);background:var(--grnbg)}
+.qcm .opts button.bad{border-color:var(--red);background:var(--redbg)}
+.qcm p.qq{margin:0;font-weight:600}
+select{font:16px "Source Sans 3";min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 8px}
+select.good{border-color:var(--grn);background:var(--grnbg)}select.bad{border-color:var(--red);background:var(--redbg)}
+table.t{border-collapse:collapse;margin:10px 0;width:100%}
+table.t th,table.t td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+table.t th{background:var(--gry)}
+table.t td.why{font-size:15px;color:var(--mute)}
+.ord{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:10px 0}
+@media(max-width:620px){.ord{grid-template-columns:minmax(0,1fr)}}
+.ord .col{border:1px dashed var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:80px}
+.ord .col>small{color:var(--mute)}
+.ord button{text-align:left;color:var(--ink);border-color:var(--line);font-weight:400}
+.ord .ans button{border-color:var(--blue2)}
+.ord .ans button.good{border-color:var(--grn);background:var(--grnbg)}.ord .ans button.bad{border-color:var(--red);background:var(--redbg)}
+.fig{margin:12px 0}
+.fig svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.fig svg text{fill:var(--ink);font:15px "Source Sans 3",sans-serif}
+.fig svg .lt{font:italic 700 17px "Source Sans 3",serif}
+.fig figcaption{font-size:14px;color:var(--mute);margin-top:4px}
+.rng{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.rng input[type=range]{flex:1 1 220px;min-height:44px;accent-color:#0e4d64}
+.end{max-width:900px;margin:30px auto;background:var(--blue);color:#fff;border-radius:14px;padding:clamp(20px,3vw,32px)}
+.end h2{font-size:clamp(22px,3vw,28px)}.end ul{margin:12px 0 0;padding-left:1.2em}.end li{margin:6px 0}
+.reset{max-width:900px;margin:0 auto;padding:0 max(5vw,16px);text-align:right}
+.reset button{font-size:14px;min-height:36px}
+</style>
+</head>
+<body>
+<style>
+.anim{background:var(--gry);border-radius:12px;padding:12px;margin:12px 0}
+.anim svg{width:100%;height:auto;display:block}
+.anim svg text{fill:var(--ink);font:15px "Source Sans 3",sans-serif}
+.anim .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button.on{background:var(--blue);color:#fff}
+table.tb{border-collapse:collapse;width:100%;margin:10px 0;text-align:center}
+table.tb th,table.tb td{border:1px solid var(--line);padding:6px}
+table.tb th{background:var(--gry);text-align:left}
+table.tb input{width:64px;min-height:40px;text-align:center;font:16px "Source Sans 3";border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+table.tb .sym{display:inline-flex;align-items:center;gap:2px}table.tb .az{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:14px}table.tb .az input{width:52px;min-height:34px;font-size:15px}table.tb .sym .X{font:italic 28px "Times New Roman",serif}
+table.tb input.good{border-color:var(--grn);background:var(--grnbg)}table.tb input.bad{border-color:var(--red);background:var(--redbg)}
+.nucl{display:inline-grid;grid-template-columns:auto auto;align-items:center;gap:0 2px;font-size:26px;font-family:"Times New Roman",serif;margin:8px 0}
+.nucl .nums{display:flex;flex-direction:column;gap:4px}
+.nucl select{font-size:16px;min-height:38px}
+.nucl .X{font-size:46px;font-style:italic;padding-left:4px}
+.spin{transform-origin:center;transform-box:view-box;animation:rot var(--d,12s) linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.pop{animation:pop .35s ease-out both}@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.pop{transform-box:fill-box;transform-origin:center}
+.big{font:700 22px Lexend,sans-serif;color:var(--blue2)}
+.comma{font:600 30px "Source Sans 3";letter-spacing:.04em;text-align:center;margin:8px 0}
+.comma .vg{color:var(--red)}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <p class="kick">Seconde · Physique-chimie · CH3 – Noyau de l'atome</p>
+    <h1>Correction de l'interrogation n° 5 : le noyau de l'atome</h1>
+    <p>Pour chaque question, essaie d'abord de répondre, vérifie, puis lis la correction et les encadrés. Les encadrés rouges sont <b>obligatoires</b>. Les animations t'aident à comprendre ce que tu calcules.</p>
+    <div class="reflex">
+      <div><b>Le symbole du noyau</b><span>Où se placent $A$ et $Z$ ? À savoir par cœur : tu le vérifies dès la Q1.</span></div>
+      <div><b>$N = A - Z$</b><span>Neutrons = nucléons − protons. Atome neutre : électrons = protons.</span></div>
+      <div><b>Formule, puis calcul</b><span>On écrit la formule littérale avant l'application numérique, avec l'unité au résultat.</span></div>
+      <div><b>Convertir d'abord</b><span>$\text{g} \to \text{kg}$, $\text{h} \to \text{s}$ <b>avant</b> le calcul.</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="qn"><div class="in" id="nav"></div></nav>
+
+<main id="main">
+
+<div class="exh"><h2>Exercice 1 – Histoire d'atomes</h2><p>Partie A : structure des atomes.</p></div>
+
+<!-- ============ E1 Q1 ============ -->
+<section class="q" id="e1q1" data-t="Ex1 · Q1">
+<h3><span class="n">Q1</span>Compléter le tableau</h3>
+
+<div class="grp">
+<div class="scroll"><table class="tb" id="tab1"><thead><tr><th>Atome</th><th>Aluminium</th><th>Béryllium</th><th>Soufre</th><th>Fluor</th></tr></thead><tbody></tbody></table></div>
+<div class="chk"><button class="go" id="tabchk">Vérifier le tableau</button><span class="fb" id="tabfb"></span></div>
+</div>
+<div class="call ob"><b>Trois règles à connaître par cœur</b>
+Dans ${}^{A}_{Z}X$ : $Z$ = nombre de <b>protons</b> (numéro atomique), $A$ = nombre de <b>nucléons</b> (protons + neutrons).<br>
+Nombre de neutrons : $N = A - Z$.<br>
+Un atome est <b>électriquement neutre</b> : il a autant d'électrons que de protons.</div>
+<details class="hint"><summary>💡 Indice</summary>Dans le symbole, $A$ va <b>en haut</b> et $Z$ <b>en bas</b>. Pour le béryllium, on connaît $A = 9$ et les protons ($4$) : $Z = 4$ et $N = 9 - 4$. Pour le fluor, on connaît les électrons ($9$), donc $Z = 9$, et les neutrons ($10$) : $A = Z + N$.</details>
+<div class="step"><h4>Animation – Voir l'atome</h4>
+<p>Choisis un atome : le noyau est dessiné avec ses protons (rouges) et ses neutrons (gris), et les électrons tournent autour, répartis sur leurs couches.</p>
+<div class="anim"><div class="tabs" id="atabs"></div><svg id="atom" viewBox="0 0 640 330" role="img" aria-label="Modèle de l'atome choisi"></svg><p id="atxt" style="margin:4px 0 0"></p></div>
+<div class="call at"><b>Attention à l'échelle</b>Sur ce dessin, le noyau est énormément agrandi : en réalité, il est environ $100\,000$ fois plus petit que l'atome.</div>
+</div>
+</section>
+
+<!-- ============ E1 Q2 ============ -->
+<section class="q" id="e1q2" data-t="Ex1 · Q2">
+<h3><span class="n">Q2</span>Ordres de grandeur des masses</h3>
+<div class="call ob"><b>La règle de l'ordre de grandeur</b>On écrit le nombre en notation scientifique $a \times 10^{n}$. Si $a &lt; 5$, l'ordre de grandeur est $10^{n}$. Si $a \geqslant 5$, c'est $10^{n+1}$. Et on n'oublie pas l'<b>unité</b> : $\text{kg}$.</div>
+<div class="step"><h4>Animation – La machine à ordre de grandeur</h4>
+<div class="anim">
+<div class="tabs"><button data-og="1.67e-27">$m_n = 1{,}67 \times 10^{-27}\ \text{kg}$</button><button data-og="9.11e-31">$m_e = 9{,}11 \times 10^{-31}\ \text{kg}$</button></div>
+<svg id="ogs" viewBox="0 0 640 150" role="img" aria-label="Position de la valeur entre deux puissances de dix"></svg>
+<p id="ogt" style="margin:4px 0 0"></p></div>
+</div>
+<div class="chk" data-ans="1e-27" data-tol="0.01"><label>$m_n \approx$ (en $\text{kg}$) :</label><input class="v" placeholder="ex. 1e-5"><button>Vérifier</button><span class="fb" data-ok="Oui : $m_n \approx 10^{-27}\ \text{kg}$ (car $1{,}67 &lt; 5$)." data-ko="Non. $1{,}67 &lt; 5$ : on garde la puissance de dix, $10^{-27}$."></span></div>
+<div class="chk" data-ans="1e-30" data-tol="0.01"><label>$m_e \approx$ (en $\text{kg}$) :</label><input class="v" placeholder="ex. 1e-5"><button>Vérifier</button><span class="fb" data-ok="Oui : $m_e \approx 10^{-30}\ \text{kg}$ (car $9{,}11 \geqslant 5$, on passe à la puissance de dix supérieure)." data-ko="Non. $9{,}11 \geqslant 5$ : l'ordre de grandeur est $10^{-31+1} = 10^{-30}$, pas $10^{-31}$."></span></div>
+</section>
+
+<!-- ============ E1 Q3 ============ -->
+<section class="q" id="e1q3" data-t="Ex1 · Q3">
+<h3><span class="n">Q3</span>Comparer les masses et conclure</h3>
+<div class="call rt"><b>Comparer = calculer un rapport</b>$$\frac{m_n}{m_e} \approx \frac{10^{-27}}{10^{-30}} = 10^{-27-(-30)} = 10^{3}$$ Un nucléon est environ <b>mille fois</b> plus massif qu'un électron.</div>
+<div class="step"><h4>Animation – La balance</h4>
+<p>Un nucléon est posé sur le plateau de gauche. Combien d'électrons faut-il mettre à droite pour équilibrer la balance ?</p>
+<div class="anim"><svg id="bal" viewBox="0 0 640 260" role="img" aria-label="Balance : un nucléon contre des électrons"></svg>
+<div class="rng"><label for="balr">Électrons : <b id="balv"></b></label><input type="range" id="balr" min="1" max="3000" step="1" value="100"></div>
+<p id="balt" class="fb" style="padding:8px 12px"></p></div>
+</div>
+<div class="qcm" data-good="2"><p class="qq">Quelle conclusion faut-il écrire ?</p><div class="opts">
+<button data-fb="Non : c'est l'inverse. L'électron est beaucoup plus léger.">Les électrons portent l'essentiel de la masse de l'atome.</button>
+<button data-fb="Insuffisant : c'est la comparaison, mais la question demande aussi une conclusion sur la répartition de la masse dans l'atome.">Un nucléon est environ mille fois plus massif qu'un électron.</button>
+<button data-fb="Oui : comparaison chiffrée, puis conclusion sur la répartition de la masse.">Un nucléon est environ $10^{3}$ fois plus massif qu'un électron : la masse de l'atome est presque entièrement concentrée dans son noyau.</button>
+<button data-fb="Non : le noyau est très petit, mais c'est lui qui porte presque toute la masse.">Le noyau est très petit, donc il est léger.</button>
+</div><span class="fb"></span></div>
+</section>
+
+<!-- ============ E1 Q4 ============ -->
+<section class="q" id="e1q4" data-t="Ex1 · Q4">
+<h3><span class="n">Q4</span>Masse approchée d'un atome d'aluminium</h3>
+<div class="call ob"><b>La formule d'abord</b>La masse des électrons est négligeable : $m_{\text{atome}} \approx A \cdot m_n$. Pour l'aluminium, $A = 27$ (tableau de la Q1).</div>
+<div class="step"><h4>Animation – On assemble le noyau</h4>
+<div class="anim"><svg id="stack" viewBox="0 0 640 200" role="img" aria-label="Assemblage des 27 nucléons de l'aluminium"></svg>
+<div class="ctl"><button class="go" id="stackgo">Assembler les 27 nucléons</button><span id="stackt"></span></div></div>
+</div>
+<div class="chk" data-ans="4.51e-26" data-tol="0.005"><label>$m_{Al}$ (en $\text{kg}$) :</label><input class="v" placeholder="ex. 2,3e-5"><button>Vérifier</button><span class="fb" data-ok="Oui : $m_{Al} = 27 \times 1{,}67 \times 10^{-27} = 4{,}51 \times 10^{-26}\ \text{kg}$." data-ko="Non. $m_{Al} = A \cdot m_n = 27 \times 1{,}67 \times 10^{-27}$. Vérifie la notation scientifique."></span></div>
+<div class="qcm" data-good="1"><p class="qq">Quelle écriture est en notation scientifique ?</p><div class="opts">
+<button data-fb="Non : $45{,}1$ a deux chiffres avant la virgule.">$45{,}1 \times 10^{-27}\ \text{kg}$</button>
+<button data-fb="Oui : un seul chiffre non nul avant la virgule, et l'unité.">$4{,}51 \times 10^{-26}\ \text{kg}$</button>
+<button data-fb="Non : l'unité manque.">$4{,}51 \times 10^{-26}$</button>
+<button data-fb="Non : en déplaçant la virgule d'un rang vers la gauche, l'exposant augmente de $1$ : $-27 + 1 = -26$, pas $-28$.">$4{,}51 \times 10^{-28}\ \text{kg}$</button>
+</div><span class="fb"></span></div>
+</section>
+
+<div class="exh"><h2>Exercice 1 – Gaz solaire</h2><p>L'hélium représente $24{,}0\ \%$ de la masse du Soleil.</p></div>
+
+<!-- ============ GS Q1 ============ -->
+<section class="q" id="g1" data-t="Gaz · Q1">
+<h3><span class="n">Q1</span>Numéro atomique de l'hélium</h3>
+<div class="enonce">$Q = 3{,}20 \times 10^{-19}\ \text{C}$, $Q = Z \cdot e$ et $e = 1{,}60 \times 10^{-19}\ \text{C}$.</div>
+<div class="call rt"><b>Méthode</b>On isole $Z$ : $Z = \dfrac{Q}{e}$. On se demande : combien de charges $e$ « rentrent » dans $Q$ ?</div>
+<div class="anim"><svg id="cut1" viewBox="0 0 640 140" role="img" aria-label="La charge Q découpée en charges élémentaires"></svg><div class="ctl"><button class="go" data-cut="cut1">Découper $Q$ en charges $e$</button></div></div>
+<div class="chk" data-ans="2" data-tol="0.01"><label>$Z$ :</label><input class="v" inputmode="decimal"><button>Vérifier</button><span class="fb" data-ok="Oui : $Z = \dfrac{Q}{e} = \dfrac{3{,}20 \times 10^{-19}}{1{,}60 \times 10^{-19}} = 2$. Le noyau d'hélium contient $2$ protons." data-ko="Non. $Z = \dfrac{Q}{e}$ : on divise, et les $10^{-19}$ se simplifient."></span></div>
+<div class="call at"><b>Point d'attention</b>$Z$ est un nombre de protons : c'est un <b>entier sans unité</b>.</div>
+</section>
+
+<!-- ============ GS Q2 ============ -->
+<section class="q" id="g2" data-t="Gaz · Q2">
+<h3><span class="n">Q2</span>Nombre de masse $A$ et nombre de neutrons $N$</h3>
+<div class="enonce">$m_{He} = 6{,}68 \times 10^{-27}\ \text{kg}$ et $m_n = 1{,}67 \times 10^{-27}\ \text{kg}$.</div>
+<div class="call ob"><b>Démarche détaillée</b>On part de $m_{He} = A \cdot m_n$, on isole $A$, puis on utilise $N = A - Z$ avec le $Z$ trouvé à la Q1.</div>
+<div class="anim"><svg id="cut2" viewBox="0 0 640 140" role="img" aria-label="La masse de l'atome découpée en masses de nucléons"></svg><div class="ctl"><button class="go" data-cut="cut2">Découper $m_{He}$ en nucléons</button></div></div>
+<div class="chk" data-ans="4" data-tol="0.01"><label>$A$ :</label><input class="v" inputmode="decimal"><button>Vérifier</button><span class="fb" data-ok="Oui : $A = \dfrac{m_{He}}{m_n} = \dfrac{6{,}68 \times 10^{-27}}{1{,}67 \times 10^{-27}} = 4$ nucléons." data-ko="Non. $A = \dfrac{m_{He}}{m_n}$."></span></div>
+<div class="chk" data-ans="2" data-tol="0.01"><label>$N$ :</label><input class="v" inputmode="decimal"><button>Vérifier</button><span class="fb" data-ok="Oui : $N = A - Z = 4 - 2 = 2$ neutrons." data-ko="Non. $N = A - Z$ avec $Z = 2$ (Q1)."></span></div>
+</section>
+
+<!-- ============ GS Q3 ============ -->
+<section class="q" id="g3" data-t="Gaz · Q3">
+<h3><span class="n">Q3</span>Écriture conventionnelle du noyau d'hélium</h3>
+<div class="grp">
+<p>Place les nombres au bon endroit :</p>
+<div class="nucl"><div class="nums"><select data-a="4" aria-label="En haut"><option value="">?</option><option>2</option><option>4</option><option>6</option></select><select data-a="2" aria-label="En bas"><option value="">?</option><option>2</option><option>4</option><option>6</option></select></div><span class="X">He</span></div>
+<div class="chk"><button class="go" data-selchk>Vérifier</button><span class="fb" data-ok="Oui : ${}^{4}_{2}\text{He}$. $A = 4$ en haut, $Z = 2$ en bas." data-ko="Non. En haut le nombre de masse $A$, en bas le numéro atomique $Z$. Le nombre de neutrons n'apparaît pas."></span></div>
+</div>
+</section>
+
+<!-- ============ GS Q4 ============ -->
+<section class="q" id="g4" data-t="Gaz · Q4">
+<h3><span class="n">Q4</span>Masse d'hélium dans le Soleil</h3>
+<div class="enonce">$m_{\text{Soleil}} = 1{,}99 \times 10^{30}\ \text{kg}$ ; l'hélium représente $24{,}0\ \%$ de cette masse.</div>
+<div class="anim"><svg id="pie" viewBox="0 0 640 230" role="img" aria-label="Part de l'hélium dans la masse du Soleil"></svg><div class="ctl"><button class="go" id="piego">Montrer les 24 %</button></div></div>
+<div class="qcm" data-good="1"><p class="qq">Prendre $24\ \%$ d'une quantité, c'est :</p><div class="opts">
+<button data-fb="Non : on ne divise pas par $24$.">$m_{\text{hélium}} = \dfrac{m_{\text{Soleil}}}{24}$</button>
+<button data-fb="Oui : $m_{\text{hélium}} = m_{\text{Soleil}} \cdot \dfrac{24{,}0}{100}$.">$m_{\text{hélium}} = m_{\text{Soleil}} \cdot \dfrac{24{,}0}{100}$</button>
+<button data-fb="Non : il faut diviser $24$ par $100$, sinon on trouve $24$ fois la masse du Soleil.">$m_{\text{hélium}} = m_{\text{Soleil}} \cdot 24$</button>
+</div><span class="fb"></span></div>
+<div class="chk" data-ans="4.78e29" data-tol="0.005"><label>$m_{\text{hélium}}$ (en $\text{kg}$) :</label><input class="v" placeholder="ex. 2,3e5"><button>Vérifier</button><span class="fb" data-ok="Oui : $m_{\text{hélium}} = 1{,}99 \times 10^{30} \times \dfrac{24{,}0}{100} = 4{,}78 \times 10^{29}\ \text{kg}$." data-ko="Non. $1{,}99 \times 10^{30} \times 0{,}240$. Vérifie la puissance de dix."></span></div>
+<div class="call ob"><b>Unité obligatoire</b>Le résultat est une masse : $\text{kg}$. Un résultat sans unité est faux.</div>
+</section>
+
+<div class="exh"><h2>Exercice 2 – Le radon, un gaz radioactif</h2><p>Le radon 222 ($\text{Rn}$) possède $86$ protons et $136$ neutrons.</p></div>
+
+<!-- ============ E2 Q1 ============ -->
+<section class="q" id="e2q1" data-t="Ex2 · Q1">
+<h3><span class="n">Q1</span>Écriture conventionnelle du noyau de radon</h3>
+<div class="call at"><b>Le piège</b>On donne les protons et les <b>neutrons</b>. Mais en haut, on écrit le nombre de <b>nucléons</b> : $A = Z + N = 86 + 136 = 222$. C'est d'ailleurs le « 222 » de « radon 222 ».</div>
+<div class="grp">
+<div class="nucl"><div class="nums"><select data-a="222" aria-label="En haut"><option value="">?</option><option>86</option><option>136</option><option>222</option></select><select data-a="86" aria-label="En bas"><option value="">?</option><option>86</option><option>136</option><option>222</option></select></div><span class="X">Rn</span></div>
+<div class="chk"><button class="go" data-selchk>Vérifier</button><span class="fb" data-ok="Oui : ${}^{222}_{86}\text{Rn}$." data-ko="Non. En haut $A = 222$ (nucléons), en bas $Z = 86$ (protons). $136$ (neutrons) n'apparaît pas."></span></div>
+</div>
+</section>
+
+<!-- ============ E2 Q2 ============ -->
+<section class="q" id="e2q2" data-t="Ex2 · Q2">
+<h3><span class="n">Q2</span>Masse d'un atome de radon</h3>
+<div class="call rt"><b>Correction</b>$$m_{Rn} = A \cdot m_n = 222 \times 1{,}67 \times 10^{-27} = 371 \times 10^{-27}\ \text{kg}$$</div>
+<div class="step"><h4>Animation – Déplacer la virgule</h4>
+<p>Déplace la virgule pour qu'il ne reste qu'<b>un seul chiffre non nul</b> avant elle. Observe l'exposant.</p>
+<div class="anim"><div class="comma" id="cm"></div>
+<div class="ctl" style="justify-content:center"><button id="cml">← virgule à gauche</button><button id="cmr">virgule à droite →</button></div>
+<p id="cmt" style="text-align:center;margin:6px 0 0"></p></div>
+<div class="call ob"><b>À retenir</b>Quand la virgule recule de 1 rang vers la gauche, le nombre est divisé par $10$ et l'exposant augmente de $1$ pour compenser.</div>
+</div>
+<div class="chk" data-ans="3.71e-25" data-tol="0.005"><label>$m_{Rn}$ (en $\text{kg}$) :</label><input class="v" placeholder="ex. 2,3e-5"><button>Vérifier</button><span class="fb" data-ok="Oui : $m_{Rn} = 3{,}71 \times 10^{-25}\ \text{kg}$." data-ko="Non. $371 \times 10^{-27} = 3{,}71 \times 10^{-25}$ : la virgule recule de $2$ rangs, l'exposant augmente de $2$."></span></div>
+</section>
+
+<!-- ============ E2 Q3 ============ -->
+<section class="q" id="e2q3" data-t="Ex2 · Q3">
+<h3><span class="n">Q3</span>Nombre d'atomes qui se désintègrent en 10 h</h3>
+<div class="enonce">Une masse $m = 4{,}17 \times 10^{-13}\ \text{g}$ de radon se désintègre en $10\ \text{h}$.</div>
+<div class="call ob"><b>Convertir avant de calculer</b>$m_{Rn}$ est en $\text{kg}$ et $m$ en $\text{g}$ : il faut la même unité. $1\ \text{g} = 10^{-3}\ \text{kg}$.</div>
+<div class="qcm" data-good="2"><p class="qq">$m = 4{,}17 \times 10^{-13}\ \text{g}$ en kilogrammes :</p><div class="opts">
+<button data-fb="Non : on n'a pas converti.">$4{,}17 \times 10^{-13}\ \text{kg}$</button>
+<button data-fb="Non : un kilogramme est plus grand qu'un gramme, donc le nombre de kilogrammes est plus petit. L'exposant doit diminuer.">$4{,}17 \times 10^{-10}\ \text{kg}$</button>
+<button data-fb="Oui : $4{,}17 \times 10^{-13} \times 10^{-3} = 4{,}17 \times 10^{-16}\ \text{kg}$.">$4{,}17 \times 10^{-16}\ \text{kg}$</button>
+</div><span class="fb"></span></div>
+<div class="call rt"><b>Méthode</b>Combien de fois la masse d'un atome « rentre »-t-elle dans la masse totale ? $$N_{Rn}(10\ \text{h}) = \frac{m}{m_{Rn}}$$</div>
+<div class="chk" data-ans="1.12e9" data-tol="0.006"><label>$N_{Rn}(10\ \text{h})$ :</label><input class="v" placeholder="ex. 2,3e5"><button>Vérifier</button><span class="fb" data-ok="Oui : $N_{Rn}(10\ \text{h}) = \dfrac{4{,}17 \times 10^{-16}}{3{,}71 \times 10^{-25}} = 1{,}12 \times 10^{9}$ atomes." data-ko="Non. Si tu trouves $1{,}12 \times 10^{12}$, tu n'as pas converti les grammes en kilogrammes."></span></div>
+</section>
+
+<!-- ============ E2 Q4 ============ -->
+<section class="q" id="e2q4" data-t="Ex2 · Q4">
+<h3><span class="n">Q4</span>Le seuil est-il atteint ?</h3>
+<div class="enonce">Seuil maximal : $300$ désintégrations par $\text{m}^3$ et par seconde. Volume de la salle : $125\ \text{m}^3$.</div>
+<div class="call rt"><b>La démarche</b>Le seuil est donné « par seconde » et « par $\text{m}^3$ ». On ramène donc notre résultat <b>à 1 seconde</b>, puis <b>à 1 $\text{m}^3$</b>, avant de comparer.</div>
+<div class="step"><h4>Étape 1 – Durée en secondes</h4>
+<div class="chk" data-ans="36000" data-tol="0.001"><label>$10\ \text{h}$ = ? $\text{s}$</label><input class="v" inputmode="decimal"><button>Vérifier</button><span class="fb" data-ok="Oui : $10 \times 3600 = 3{,}6 \times 10^{4}\ \text{s}$ (une heure = $3600\ \text{s}$)." data-ko="Non. $1\ \text{h} = 60 \times 60 = 3600\ \text{s}$."></span></div>
+</div>
+<div class="step"><h4>Étape 2 – Désintégrations en 1 seconde, dans toute la salle</h4>
+<div class="chk" data-ans="3.11e4" data-tol="0.01"><label>$N_{Rn}(1\ \text{s})$ :</label><input class="v" placeholder="ex. 2,3e5"><button>Vérifier</button><span class="fb" data-ok="Oui : $N_{Rn}(1\ \text{s}) = \dfrac{1{,}12 \times 10^{9}}{3{,}6 \times 10^{4}} = 3{,}11 \times 10^{4}$ désintégrations par seconde." data-ko="Non. On divise le nombre trouvé en Q3 par la durée en secondes."></span></div>
+</div>
+<div class="step"><h4>Étape 3 – Dans 1 $\text{m}^3$</h4>
+<div class="chk" data-ans="249" data-tol="0.01"><label>Par $\text{m}^3$ et par seconde :</label><input class="v" inputmode="decimal"><button>Vérifier</button><span class="fb" data-ok="Oui : $\dfrac{3{,}11 \times 10^{4}}{125} = 249$ désintégrations par $\text{m}^3$ et par seconde." data-ko="Non. On divise par le volume de la salle, $125\ \text{m}^3$."></span></div>
+</div>
+<div class="step"><h4>Animation – La jauge</h4>
+<div class="anim"><svg id="gauge" viewBox="0 0 640 240" role="img" aria-label="Jauge comparant le nombre de désintégrations au seuil"></svg>
+<div class="rng"><label for="gr">Valeur : <b id="gv"></b></label><input type="range" id="gr" min="0" max="450" step="1" value="0"></div>
+<div class="ctl"><button class="go" id="ggo">Placer notre résultat</button></div></div>
+</div>
+<div class="qcm" data-good="1"><p class="qq">Conclusion :</p><div class="opts">
+<button data-fb="Non : on compare des grandeurs qui n'ont pas la même signification. $3{,}11 \times 10^{4}$ concerne toute la salle, pas $1\ \text{m}^3$.">$3{,}11 \times 10^{4} > 300$ : le seuil est dépassé.</button>
+<button data-fb="Oui : on compare deux grandeurs exprimées « par $\text{m}^3$ et par seconde », et on répond à la question.">$249 &lt; 300$ désintégrations par $\text{m}^3$ et par seconde : le seuil maximal n'est pas atteint.</button>
+<button data-fb="Non : $1{,}12 \times 10^{9}$ est le nombre total en $10\ \text{h}$, dans toute la salle.">$1{,}12 \times 10^{9} > 300$ : le seuil est dépassé.</button>
+</div><span class="fb"></span></div>
+</section>
+
+<section class="end" id="fin">
+<h2>Ce qu'il faut retenir</h2>
+<ul>
+<li>${}^{A}_{Z}X$ : $A$ nucléons en haut, $Z$ protons en bas ; $N = A - Z$ ; atome neutre : autant d'électrons que de protons.</li>
+<li>Ordre de grandeur : $a \times 10^{n}$, puis $10^{n}$ si $a &lt; 5$, $10^{n+1}$ si $a \geqslant 5$, avec l'unité.</li>
+<li>Un nucléon est environ $10^{3}$ fois plus massif qu'un électron : la masse de l'atome est concentrée dans le noyau.</li>
+<li>$m_{\text{atome}} \approx A \cdot m_n$ ; $Q = Z \cdot e$ ; un nombre d'atomes s'obtient par $N = \dfrac{m}{m_{\text{atome}}}$.</li>
+<li>Pourcentage : $m_{\text{partie}} = m_{\text{total}} \cdot \dfrac{p}{100}$.</li>
+<li>Conversions <b>avant</b> le calcul : $1\ \text{g} = 10^{-3}\ \text{kg}$, $1\ \text{h} = 3600\ \text{s}$.</li>
+<li>Notation scientifique : un seul chiffre non nul avant la virgule, et l'unité à chaque résultat.</li>
+<li>Comparer à un seuil : on ramène d'abord son résultat à la même unité que le seuil (par seconde, par $\text{m}^3$).</li>
+</ul>
+</section>
+<div class="reset"><button id="raz">Effacer ma progression</button></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const tex=el=>{try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}};
+const setFb=(fb,ok,msg)=>{fb.className='fb '+(ok?'ok':'ko');fb.innerHTML=msg;tex(fb)};
+const KEY='ie05-noyau';let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const fr=(x,d=0)=>x.toFixed(d).replace('.',',').replace('-','−');
+const sup=n=>String(n).replace('-','−').split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]||(c==='−'?'⁻':c)).join('');
+const RED='#d64545',GREY='#8a949b',BLUE='#2a7bd5';
+
+/* ---------- tableau Q1 ---------- */
+const AT=[{n:'Aluminium',s:'Al',A:27,Z:13,N:14,g:{Z:1,N:1}},{n:'Béryllium',s:'Be',A:9,Z:4,N:5,g:{A:1,p:1}},{n:'Soufre',s:'S',A:34,Z:16,N:18,g:{A:1,Z:1}},{n:'Fluor',s:'F',A:19,Z:9,N:10,g:{N:1,e:1}}];
+const ROWS=[['p','Nombre de protons',a=>a.Z],['N','Nombre de neutrons',a=>a.N],['e','Nombre d\'électrons',a=>a.Z]];
+const WHY={h:'Symbole général : la lettre $A$ (nombre de masse) en haut, la lettre $Z$ (numéro atomique) en bas.',A:'Symbole : en haut, le nombre de masse $A = Z + N$ (protons + neutrons).',Z:'Symbole : en bas, le numéro atomique $Z$ = nombre de protons.',p:'Nombre de protons = $Z$.',N:'Nombre de neutrons : $N = A - Z$.',e:'Atome neutre : autant d\'électrons que de protons ($Z$).'};
+const cellIn=(a,i,k,v,l)=>a.g[k]?`<span>${v}</span>`:`<input data-a="${v}" data-k="${k}" data-i="${i}" inputmode="numeric" aria-label="${l} – ${a.n}">`;
+const symRow=`<tr><th>Symbole<br><span class="sym"><span class="az"><input data-a="A" data-k="h" aria-label="Lettre en haut du symbole"><input data-a="Z" data-k="h" aria-label="Lettre en bas du symbole"></span><span class="X">X</span></span></th>${AT.map((a,i)=>`<td><span class="sym"><span class="az">${cellIn(a,i,'A',a.A,'A en haut')}${cellIn(a,i,'Z',a.Z,'Z en bas')}</span><span class="X">${a.s}</span></span></td>`).join('')}</tr>`;
+$('#tab1 tbody').innerHTML=symRow+ROWS.map(([k,l,f])=>`<tr><th>${l}</th>${AT.map((a,i)=>a.g[k]?`<td>${f(a)}</td>`:`<td><input data-a="${f(a)}" data-k="${k}" data-i="${i}" inputmode="numeric" aria-label="${l} – ${a.n}"></td>`).join('')}</tr>`).join('');
+$('#tabchk').onclick=()=>{let errs=new Set(),ok=true;$$('#tab1 input').forEach(i=>{const r=i.value.trim().toUpperCase()===i.dataset.a;i.className=r?'good':'bad';if(!r){ok=false;errs.add(i.dataset.k)}});
+ setFb($('#tabfb'),ok,ok?'Bravo, le tableau est complet et juste : ${}^{27}_{13}\\text{Al}$, ${}^{9}_{4}\\text{Be}$, ${}^{34}_{16}\\text{S}$, ${}^{19}_{9}\\text{F}$. Regarde maintenant chaque atome dans l\'animation.':'Les cases rouges sont fausses. Rappels :<br>'+[...errs].map(k=>'• '+WHY[k]).join('<br>'));if(ok)markDone($('#tab1').closest('.grp'))};
+
+/* ---------- atome animé ---------- */
+const SHELLS={Al:[2,8,3],Be:[2,2],S:[2,8,6],F:[2,7]};
+function drawAtom(a){const cx=200,cy=165;let g='';
+ const parts=[];for(let k=0;k<a.A;k++)parts.push(k<a.Z?'p':'n');
+ for(let k=parts.length-1;k>0;k--){const j=(k*7919+13)%(k+1);[parts[k],parts[j]]=[parts[j],parts[k]]}
+ const sh=SHELLS[a.s],radii=[72,108,144];
+ sh.forEach((n,i)=>{g+=`<circle cx="${cx}" cy="${cy}" r="${radii[i]}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
+  let e='';for(let k=0;k<n;k++){const t=2*Math.PI*k/n;e+=`<circle cx="${cx+radii[i]*Math.cos(t)}" cy="${cy+radii[i]*Math.sin(t)}" r="6" fill="${BLUE}"/>`}
+  g+=`<g class="spin" style="--d:${8+i*5}s;transform-origin:${cx}px ${cy}px">${e}</g>`});
+ const c=Math.min(6.2,34/Math.sqrt(a.A));parts.forEach((t,k)=>{const r=c*Math.sqrt(k+0.5)*1.05,th=k*2.39996;
+  g+=`<circle class="pop" style="animation-delay:${k*25}ms" cx="${cx+r*Math.cos(th)}" cy="${cy+r*Math.sin(th)}" r="${Math.max(4.5,c*0.95)}" fill="${t==='p'?RED:GREY}" stroke="var(--card)" stroke-width="1"/>`});
+ g+=`<text x="380" y="70" style="font:700 30px 'Times New Roman',serif">${a.s}</text><text x="370" y="48" text-anchor="end" style="font:18px serif">${a.A}</text><text x="370" y="80" text-anchor="end" style="font:18px serif">${a.Z}</text>`;
+ g+=`<circle cx="384" cy="120" r="7" fill="${RED}"/><text x="398" y="126">${a.Z} protons ($Z$)</text><circle cx="384" cy="150" r="7" fill="${GREY}"/><text x="398" y="156">${a.N} neutrons ($A - Z$)</text><circle cx="384" cy="180" r="6" fill="${BLUE}"/><text x="398" y="186">${a.Z} électrons (= protons)</text>`;
+ g+=`<text x="380" y="226" style="fill:var(--mute);font-size:14px">Couches électroniques : ${sh.join(' – ')}</text>`;
+ $('#atom').innerHTML=g.replace(/\(\$Z\$\)/,'(Z)').replace(/\(\$A - Z\$\)/,'(A − Z)');
+ $('#atxt').innerHTML=`Noyau : $${a.A}$ nucléons $= ${a.Z}$ protons $+ ${a.N}$ neutrons.`;tex($('#atxt'));}
+$('#atabs').innerHTML=AT.map((a,i)=>`<button data-at="${i}">${a.n}</button>`).join('');
+$$('[data-at]').forEach(b=>b.onclick=()=>{$$('[data-at]').forEach(x=>x.classList.toggle('on',x===b));drawAtom(AT[+b.dataset.at])});
+$('[data-at]').click();
+
+/* ---------- ordre de grandeur ---------- */
+function drawOG(v){const n=Math.floor(Math.log10(v)),a=v/10**n,x0=70,x1=570,X=f=>x0+(x1-x0)*f,fa=Math.log10(a),ft=Math.log10(5),up=a>=5;
+ let g=`<line x1="${x0}" y1="70" x2="${x1}" y2="70" stroke="var(--ink)" stroke-width="2"/>`;
+ g+=`<rect x="${X(0)}" y="60" width="${X(ft)-X(0)}" height="20" fill="${BLUE}" opacity=".15"/><rect x="${X(ft)}" y="60" width="${X(1)-X(ft)}" height="20" fill="#f2a541" opacity=".2"/>`;
+ for(let k=1;k<=10;k++){const xx=X(Math.log10(k));g+=`<line x1="${xx}" y1="${k===1||k===10?55:63}" x2="${xx}" y2="${k===1||k===10?85:77}" stroke="var(--ink)"/>`+(k>1&&k<10?`<text x="${xx}" y="100" text-anchor="middle" style="font-size:12px;fill:var(--mute)">${k}</text>`:'')}
+ g+=`<text x="${X(0)}" y="45" text-anchor="middle" style="font-weight:700">10${sup(n)}</text><text x="${X(1)}" y="45" text-anchor="middle" style="font-weight:700">10${sup(n+1)}</text>`;
+ g+=`<line x1="${X(ft)}" y1="50" x2="${X(ft)}" y2="90" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(ft)}" y="118" text-anchor="middle" style="fill:var(--red);font-size:13px">a = 5</text>`;
+ g+=`<circle cx="${X(0)}" cy="70" r="9" fill="var(--grn)" style="transition:cx .8s"><animate attributeName="cx" from="${X(0)}" to="${X(fa)}" dur=".8s" fill="freeze"/></circle>`;
+ g+=`<text x="${X(fa)}" y="140" text-anchor="middle" style="font-weight:600;fill:var(--grn)">a = ${fr(a,2)}</text>`;
+ $('#ogs').innerHTML=g;
+ $('#ogt').innerHTML=`$a = ${fr(a,2).replace(',','{,}')}$ est ${up?'supérieur ou égal à $5$ : on arrondit à la puissance de dix <b>supérieure</b>':'inférieur à $5$ : on garde la puissance de dix'}. Ordre de grandeur : $10^{${n+(up?1:0)}}\\ \\text{kg}$.`;tex($('#ogt'));}
+$$('[data-og]').forEach(b=>b.onclick=()=>{$$('[data-og]').forEach(x=>x.classList.toggle('on',x===b));drawOG(+b.dataset.og)});
+$('[data-og]').click();
+
+/* ---------- balance ---------- */
+{const r=$('#balr');const mn=1.67e-27,me=9.11e-31;
+ const draw=()=>{const n=+r.value,m=n*me,ang=Math.max(-14,Math.min(14,(m-mn)/mn*14));$('#balv').textContent=n.toLocaleString('fr-FR');
+  const cx=320,cy=90,L=200,dx=L*Math.cos(ang*Math.PI/180),dy=L*Math.sin(ang*Math.PI/180);
+  const lx=cx-dx,ly=cy-dy,rx=cx+dx,ry=cy+dy;
+  let pile='';const shown=Math.min(n,300);for(let k=0;k<shown;k++){pile+=`<circle cx="${rx-45+(k%30)*3.1}" cy="${ry+62-Math.floor(k/30)*3.4}" r="1.6" fill="${BLUE}"/>`}
+  let g=`<path d="M${cx-40} 240H${cx+40}L${cx} ${cy}Z" fill="var(--moon,#8a949b)" opacity=".5"/>`;
+  g+=`<line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--ink)"/>`;
+  for(const[x,y]of[[lx,ly],[rx,ry]])g+=`<line x1="${x}" y1="${y}" x2="${x-50}" y2="${y+70}" stroke="var(--mute)"/><line x1="${x}" y1="${y}" x2="${x+50}" y2="${y+70}" stroke="var(--mute)"/><path d="M${x-55} ${y+70}H${x+55}" stroke="var(--ink)" stroke-width="4"/>`;
+  g+=`<circle cx="${lx}" cy="${ly+57}" r="12" fill="${GREY}"/><text x="${lx}" y="${ly+100}" text-anchor="middle">1 nucléon</text>`+pile+`<text x="${rx}" y="${ry+100}" text-anchor="middle">${n.toLocaleString('fr-FR')} électron${n>1?'s':''}${n>300?' (dessin limité à 300)':''}</text>`;
+  $('#bal').innerHTML=g;
+  const msg=$('#balt');if(Math.abs(n-1833)<=60)setFb(msg,true,'Équilibre ! Il faut environ $1\\,800$ électrons pour « peser » autant qu\'un seul nucléon : $\\dfrac{m_n}{m_e} \\approx 10^{3}$.');
+  else setFb(msg,false,n<1833?'Le nucléon est plus lourd : ajoute des électrons.':'Trop d\'électrons : enlèves-en.')};
+ r.oninput=draw;draw();}
+
+/* ---------- assemblage aluminium ---------- */
+{const s=$('#stack');let timer;
+ const go=()=>{clearInterval(timer);s.innerHTML='';let k=0;const fin=()=>{$('#stackt').innerHTML=`$27$ nucléons : $m_{Al} \\approx 27 \\times 1{,}67 \\times 10^{-27}\\ \\text{kg}$`;tex($('#stackt'))};
+  timer=setInterval(()=>{const col=k%9,row=Math.floor(k/9),p=k<13;s.insertAdjacentHTML('beforeend',`<circle class="pop" cx="${60+col*34}" cy="${45+row*40}" r="14" fill="${p?RED:GREY}"/>`);k++;
+   $('#stackt').textContent=`${k} nucléon${k>1?'s':''} : masse ≈ ${k} × 1,67 × 10⁻²⁷ kg`;
+   if(k>=27){clearInterval(timer);fin()}},matchMedia('(prefers-reduced-motion:reduce)').matches?0:90)};
+ s.innerHTML=`<text x="320" y="105" text-anchor="middle" style="fill:var(--mute)">Clique sur le bouton pour assembler le noyau ${'d\''}aluminium.</text>`;
+ s.insertAdjacentHTML('beforeend',`<text x="420" y="60">● protons : 13</text><text x="420" y="90">● neutrons : 14</text>`);
+ $('#stackgo').onclick=go;}
+
+/* ---------- découpages Q/e et m/mn ---------- */
+const CUT={cut1:{k:2,tot:'Q = 3,20 × 10⁻¹⁹ C',u:'e = 1,60 × 10⁻¹⁹ C',col:RED,res:'Z = 2'},cut2:{k:4,tot:'m(He) = 6,68 × 10⁻²⁷ kg',u:'mₙ',col:GREY,res:'A = 4'}};
+function drawCut(id,split){const c=CUT[id],x0=60,W=520;let g=`<text x="${x0}" y="28" style="font-weight:600">${c.tot}</text>`;
+ if(!split)g+=`<rect x="${x0}" y="45" width="${W}" height="44" rx="6" fill="${c.col}" opacity=".8"/>`;
+ else for(let i=0;i<c.k;i++){const w=W/c.k-8;g+=`<g><rect x="${x0+i*(W/c.k)}" y="45" width="${w}" height="44" rx="6" fill="${c.col}" opacity=".8"><animate attributeName="y" from="45" to="${45+(i%2?6:-6)}" dur=".4s" begin="${i*0.25}s" fill="freeze"/></rect><text x="${x0+i*(W/c.k)+w/2}" y="${73}" text-anchor="middle" style="fill:#fff;font-weight:700">${c.u}</text></g>`}
+ if(split)g+=`<text x="${x0}" y="125" style="font-weight:700;fill:var(--grn)">${c.k} morceaux → ${c.res}</text>`;
+ $('#'+id).innerHTML=g}
+drawCut('cut1');drawCut('cut2');
+$$('[data-cut]').forEach(b=>b.onclick=()=>drawCut(b.dataset.cut,true));
+
+/* ---------- camembert Soleil ---------- */
+{const C=2*Math.PI*70;const base=f=>`<circle cx="160" cy="115" r="70" fill="none" stroke="#f2a541" stroke-width="40"/>
+ <circle cx="160" cy="115" r="70" fill="none" stroke="${BLUE}" stroke-width="40" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 160 115)" style="transition:stroke-dasharray 1.2s ease"/>
+ <rect x="300" y="70" width="18" height="18" fill="${BLUE}"/><text x="326" y="85">hélium : 24,0 % → 1,99 × 10³⁰ × 24,0 / 100</text>
+ <rect x="300" y="110" width="18" height="18" fill="#f2a541"/><text x="326" y="125">autres éléments (surtout l'hydrogène)</text>`;
+ $('#pie').innerHTML=base(0);$('#piego').onclick=()=>{$('#pie').innerHTML=base(0);requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#pie circle:nth-of-type(2)').setAttribute('stroke-dasharray',`${C*0.24} ${C}`)}))};}
+
+/* ---------- virgule mobile ---------- */
+{const dig='371';let p=3;
+ const draw=()=>{const ex=-27+(3-p);const str=dig.slice(0,p)+(p<3?'<span class="vg">,</span>':'')+dig.slice(p);
+  $('#cm').innerHTML=`${str} × 10<sup>${String(ex).replace('-','−')}</sup> kg`;
+  $('#cmt').innerHTML=p===1?'✔ Un seul chiffre non nul avant la virgule : <b>c\'est la notation scientifique</b>, $3{,}71 \\times 10^{-25}\\ \\text{kg}$.':`La virgule a reculé de ${3-p} rang${3-p>1?'s':''} : l'exposant a augmenté de ${3-p}.`;tex($('#cmt'));
+  $('#cml').disabled=p<=1;$('#cmr').disabled=p>=3};
+ $('#cml').onclick=()=>{p--;draw()};$('#cmr').onclick=()=>{p++;draw()};draw();}
+
+/* ---------- jauge ---------- */
+{const r=$('#gr');const X=v=>40+v/450*560;
+ const draw=()=>{const v=+r.value;$('#gv').textContent=v+' désintégrations / m³ / s';
+  let g=`<rect x="${X(0)}" y="80" width="${X(300)-X(0)}" height="40" fill="var(--grn)" opacity=".3"/><rect x="${X(300)}" y="80" width="${X(450)-X(300)}" height="40" fill="var(--red)" opacity=".3"/>`;
+  g+=`<rect x="${X(0)}" y="88" width="${X(v)-X(0)}" height="24" rx="4" fill="${v<300?'var(--grn)':'var(--red)'}"/>`;
+  g+=`<line x1="${X(300)}" y1="60" x2="${X(300)}" y2="140" stroke="var(--red)" stroke-width="3"/><text x="${X(300)}" y="52" text-anchor="middle" style="fill:var(--red);font-weight:700">seuil : 300</text>`;
+  for(let t=0;t<=450;t+=50)g+=`<text x="${X(t)}" y="160" text-anchor="middle" style="font-size:13px;fill:var(--mute)">${t}</text>`;
+  g+=`<text x="${X(Math.max(v,20))}" y="200" text-anchor="middle" style="font-weight:700">${v}</text>`;
+  g+=`<text x="${X(0)}" y="230" style="font-size:14px;fill:var(--mute)">${v===249?'Notre salle : 249 &lt; 300, le seuil n\'est pas atteint.':''}</text>`;
+  $('#gauge').innerHTML=g};
+ r.oninput=draw;draw();
+ $('#ggo').onclick=()=>{let v=0;const t=setInterval(()=>{v=Math.min(249,v+7);r.value=v;draw();if(v>=249)clearInterval(t)},20)};}
+
+/* ---------- progression ---------- */
+const secs=$$('section.q[data-t]');
+function refresh(){$('#nav').innerHTML=secs.map(s=>{const w=$$('[data-w]',s),ok=w.length&&w.every(e=>store[e.dataset.w]);return `<a href="#${s.id}" class="${ok?'ok':''}">${s.dataset.t}${ok?' ✓':''}</a>`}).join('')+'<a href="#fin">À retenir</a>'}
+function markDone(el){const w=el.closest('[data-w]')||el;if(w.dataset.w){store[w.dataset.w]=1;save();const st=el.closest('.step');if(st&&$$('[data-w]',st).every(e=>store[e.dataset.w]))st.classList.add('done');refresh()}}
+let wid=0;$$('.chk[data-ans],.qcm,.grp').forEach(e=>e.dataset.w='w'+(wid++));
+
+const num=t=>{t=String(t).trim().replace(/\s/g,'').replace(/,/g,'.').replace(/−/g,'-').replace(/[a-zA-Zµ·/⁻¹²³°]+$/,'');t=t.replace(/[×x*]10\^?/i,'e').replace(/^10\^(?=[-+]?\d)/,'1e');return t===''?NaN:Number(t)};
+$$('.chk[data-ans]').forEach(c=>{const i=$('input',c),b=$('button',c),fb=$('.fb',c);
+ const go=()=>{const v=num(i.value),a=+c.dataset.ans,ok=Math.abs(v-a)<=Math.abs(a)*(+c.dataset.tol);
+  setFb(fb,ok,ok?fb.dataset.ok:(isNaN(v)?'Écris un nombre (virgule acceptée ; puissance de dix : 4,51e-26 ou 4,51x10^-26).':fb.dataset.ko));if(ok)markDone(c)};
+ b.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()}});
+$$('.qcm[data-good]').forEach(q=>{const bs=$$('.opts>button',q),fb=q.querySelector(':scope>.fb');
+ bs.forEach((b,i)=>b.onclick=()=>{const ok=i===+q.dataset.good;bs.forEach(x=>x.classList.remove('good','bad'));b.classList.add(ok?'good':'bad');setFb(fb,ok,b.dataset.fb);if(ok)markDone(q)})});
+$$('[data-selchk]').forEach(b=>b.onclick=()=>{const g=b.closest('.grp'),ss=$$('select',g);let ok=true;
+ ss.forEach(s=>{const r=s.value===s.dataset.a;s.className=r?'good':'bad';ok=ok&&r});const fb=$('.fb',b.parentNode);setFb(fb,ok,ok?fb.dataset.ok:fb.dataset.ko);if(ok)markDone(g)});
+$('#raz').onclick=()=>{store={};save();location.reload()};
+refresh();tex(document.body);
+$$('.step').forEach(st=>{const w=$$('[data-w]',st);if(w.length&&w.every(e=>store[e.dataset.w]))st.classList.add('done')});
+}
+
+</script>
+</body>
+</html>
